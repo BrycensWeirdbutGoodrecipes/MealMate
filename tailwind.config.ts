@@ -11,8 +11,8 @@ export default {
         ink: "#1F1B16",
       },
       fontFamily: {
-        display: ["'Fraunces'", "serif"],
-        body: ["'Inter'", "system-ui", "sans-serif"],
+        display: ["'Young Serif'", "Georgia", "serif"],
+        body: ["'Nunito'", "system-ui", "sans-serif"],
       },
     },
   },
