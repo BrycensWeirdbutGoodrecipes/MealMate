@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Recipe = {
   title: string;
@@ -8,9 +8,11 @@ type Recipe = {
   time_min: number;
   servings: number;
   est_cost_usd: number;
+  restaurant_cost_usd: number;
   ingredients: string[];
   steps: string[];
   needs_from_store: string[];
+  vibe_color?: "warm" | "cool" | "spicy" | "sweet";
 };
 
 type Store = { name: string; type: string; distance_km: number; lat: number; lon: number };
@@ -20,6 +22,13 @@ const BUDGETS = ["$5-10", "$10-20", "$20-35", "$35-50", "$50+"];
 const SKILL = ["Kid-friendly", "Easy", "Medium", "Chef mode"];
 const TIMES = ["15 min", "30 min", "60 min", "90+ min"];
 const CUISINES = ["Any", "Italian", "Mexican", "American", "Asian", "Mediterranean", "Comfort", "Weirdbutgood 🦊"];
+
+const VIBE_BG: Record<string, string> = {
+  warm: "bg-[#FFE8D1] border-[#E85D4C]",
+  cool: "bg-[#E8F0E4] border-[#5A7A3C]",
+  spicy: "bg-[#FFD4CF] border-[#C83E2F]",
+  sweet: "bg-[#FFF0E8] border-[#E8A05D]",
+};
 
 export default function Home() {
   const [zip, setZip] = useState("");
@@ -38,9 +47,27 @@ export default function Home() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [stores, setStores] = useState<Store[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [totalSaved, setTotalSaved] = useState(0);
+  const [cooksCount, setCooksCount] = useState(0);
+
+  useEffect(() => {
+    const t = Number(localStorage.getItem("mealmate.totalSaved") || "0");
+    const c = Number(localStorage.getItem("mealmate.cooksCount") || "0");
+    setTotalSaved(t); setCooksCount(c);
+  }, []);
 
   const toggleGear = (g: string) =>
     setEquipment((e) => (e.includes(g) ? e.filter((x) => x !== g) : [...e, g]));
+
+  const markCooked = (r: Recipe) => {
+    const saved = Math.max(0, r.restaurant_cost_usd - r.est_cost_usd);
+    const newTotal = totalSaved + saved;
+    const newCount = cooksCount + 1;
+    setTotalSaved(newTotal);
+    setCooksCount(newCount);
+    localStorage.setItem("mealmate.totalSaved", String(newTotal));
+    localStorage.setItem("mealmate.cooksCount", String(newCount));
+  };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,14 +103,22 @@ export default function Home() {
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-10">
-      <header className="text-center mb-10">
-        <h1 className="text-5xl font-bold text-tomato mb-2">MealMate</h1>
-        <p className="text-ink/70 text-lg">
-          Tell us your kitchen. We'll tell you dinner.
-        </p>
+      <header className="text-center mb-6">
+        <h1 className="text-6xl font-bold text-tomato mb-2">MealMate</h1>
+        <p className="text-ink/70 text-lg italic">Tell us your kitchen. We'll tell you dinner.</p>
       </header>
 
-      <form onSubmit={submit} className="bg-white rounded-2xl shadow p-6 space-y-6 border-2 border-ink/10">
+      {cooksCount > 0 && (
+        <div className="mb-6 bg-olive/10 border-2 border-olive rounded-2xl p-4 text-center">
+          <div className="text-sm text-olive font-bold uppercase tracking-wider">Your savings 💰</div>
+          <div className="text-4xl font-bold text-olive mt-1">${totalSaved.toFixed(2)}</div>
+          <div className="text-sm text-ink/70 mt-1">
+            saved across {cooksCount} meal{cooksCount === 1 ? "" : "s"} cooked at home
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={submit} className="bg-white rounded-2xl shadow-lg p-6 space-y-6 border-2 border-ink/10">
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Zip code (for nearby stores)">
             <input value={zip} onChange={(e) => setZip(e.target.value)} placeholder="10013"
@@ -119,7 +154,7 @@ export default function Home() {
           <div className="flex flex-wrap gap-2">
             {EQUIPMENT.map((g) => (
               <button type="button" key={g} onClick={() => toggleGear(g)}
-                className={`px-3 py-1.5 rounded-full border-2 text-sm ${
+                className={`px-3 py-1.5 rounded-full border-2 text-sm font-semibold ${
                   equipment.includes(g)
                     ? "bg-olive text-white border-olive"
                     : "bg-white text-ink/70 border-ink/20"
@@ -144,23 +179,23 @@ export default function Home() {
             className="input min-h-[80px]" />
         </Field>
 
-        <label className="flex items-center gap-2 cursor-pointer">
+        <label className="flex items-center gap-2 cursor-pointer select-none">
           <input type="checkbox" checked={weirdMode} onChange={(e) => setWeirdMode(e.target.checked)}
-            className="w-5 h-5" />
-          <span>Weirdbutgood mode <span className="text-xl">🦊</span> — give me one wildcard recipe</span>
+            className="w-5 h-5 accent-tomato" />
+          <span>Weirdbutgood mode <span className="text-xl">🦊</span> — give me a wildcard recipe</span>
         </label>
 
-        {error && <div className="text-tomato font-medium">{error}</div>}
+        {error && <div className="text-tomato font-bold">{error}</div>}
 
         <button type="submit" disabled={loading}
-          className="w-full bg-tomato text-white font-bold py-4 rounded-xl text-lg hover:bg-tomato/90 disabled:opacity-50">
-          {loading ? "Cooking up ideas…" : "Find me dinner"}
+          className="w-full bg-tomato text-white font-bold py-4 rounded-xl text-lg hover:bg-tomato/90 disabled:opacity-50 shadow-md">
+          {loading ? "Cooking up ideas…" : "Find me dinner →"}
         </button>
       </form>
 
       {stores.length > 0 && (
         <section className="mt-10">
-          <h2 className="text-2xl font-bold mb-3">Nearby stores</h2>
+          <h2 className="text-3xl font-bold mb-3">Nearby stores</h2>
           <ul className="space-y-2">
             {stores.map((s, i) => (
               <li key={i} className="bg-white rounded-lg p-3 border border-ink/10 flex justify-between">
@@ -173,14 +208,14 @@ export default function Home() {
       )}
 
       {recipes.length > 0 && (
-        <section className="mt-10 space-y-6">
-          <h2 className="text-2xl font-bold">Your recipes</h2>
-          {recipes.map((r, i) => <RecipeCard key={i} r={r} />)}
+        <section className="mt-10 space-y-8">
+          <h2 className="text-3xl font-bold">Your recipes</h2>
+          {recipes.map((r, i) => <RecipeCard key={i} r={r} onCook={() => markCooked(r)} />)}
         </section>
       )}
 
       <footer className="mt-16 text-center text-ink/50 text-sm">
-        Built by Brycen · a WeirdbutGood joint
+        Built by Brycen · a WeirdbutGood joint 🦊
       </footer>
 
       <style jsx>{`
@@ -191,6 +226,7 @@ export default function Home() {
           border-radius: 0.6rem;
           background: white;
           font-size: 1rem;
+          font-family: inherit;
         }
         .input:focus { outline: none; border-color: #E85D4C; }
       `}</style>
@@ -201,39 +237,77 @@ export default function Home() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-ink/80 mb-1.5">{label}</span>
+      <span className="block text-sm font-bold text-ink/80 mb-1.5">{label}</span>
       {children}
     </label>
   );
 }
 
-function RecipeCard({ r }: { r: Recipe }) {
+function RecipeCard({ r, onCook }: { r: Recipe; onCook: () => void }) {
+  const [cooked, setCooked] = useState(false);
+  const saved = Math.max(0, r.restaurant_cost_usd - r.est_cost_usd);
+  const vibe = VIBE_BG[r.vibe_color || "warm"];
+
   return (
-    <article className="bg-white rounded-2xl p-6 shadow border-2 border-ink/10">
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="text-2xl font-bold">{r.title}</h3>
-        <span className="text-tomato font-bold">${r.est_cost_usd.toFixed(2)}</span>
+    <article className={`rounded-3xl p-6 border-4 shadow-lg ${vibe} relative transform hover:-rotate-1 transition-transform`}>
+      <div className="absolute -top-3 -right-3 bg-olive text-white text-sm font-bold px-3 py-1.5 rounded-full shadow-md">
+        save ${saved.toFixed(2)}
       </div>
-      <p className="text-ink/70 mb-3">{r.blurb}</p>
-      <div className="text-sm text-ink/60 mb-4">
-        {r.time_min} min · serves {r.servings}
+
+      <h3 className="text-3xl font-bold mb-2 pr-20">{r.title}</h3>
+      <p className="text-ink/80 italic mb-4">{r.blurb}</p>
+
+      <div className="flex flex-wrap gap-2 mb-5 text-sm">
+        <span className="bg-white/70 px-3 py-1 rounded-full border border-ink/15">
+          ⏱ {r.time_min} min
+        </span>
+        <span className="bg-white/70 px-3 py-1 rounded-full border border-ink/15">
+          🍽 serves {r.servings}
+        </span>
+        <span className="bg-white/70 px-3 py-1 rounded-full border border-ink/15">
+          🏠 ${r.est_cost_usd.toFixed(2)}
+        </span>
+        <span className="bg-white/70 px-3 py-1 rounded-full border border-ink/15 line-through text-ink/50">
+          takeout ${r.restaurant_cost_usd.toFixed(2)}
+        </span>
       </div>
-      <h4 className="font-bold mt-4 mb-1">Ingredients</h4>
-      <ul className="list-disc pl-5 text-sm space-y-1">
-        {r.ingredients.map((x, i) => <li key={i}>{x}</li>)}
-      </ul>
-      {r.needs_from_store.length > 0 && (
-        <>
-          <h4 className="font-bold mt-4 mb-1">Shopping list</h4>
-          <ul className="list-disc pl-5 text-sm space-y-1 text-olive">
-            {r.needs_from_store.map((x, i) => <li key={i}>{x}</li>)}
+
+      <div className="grid sm:grid-cols-2 gap-5">
+        <div>
+          <h4 className="font-bold text-lg mb-2 border-b-2 border-ink/20 pb-1">Ingredients</h4>
+          <ul className="list-disc pl-5 text-sm space-y-1">
+            {r.ingredients.map((x, i) => <li key={i}>{x}</li>)}
           </ul>
-        </>
-      )}
-      <h4 className="font-bold mt-4 mb-1">Steps</h4>
-      <ol className="list-decimal pl-5 text-sm space-y-1">
-        {r.steps.map((x, i) => <li key={i}>{x}</li>)}
-      </ol>
+          {r.needs_from_store.length > 0 && (
+            <>
+              <h4 className="font-bold text-lg mt-4 mb-2 border-b-2 border-ink/20 pb-1">
+                Shopping list 🛒
+              </h4>
+              <ul className="list-disc pl-5 text-sm space-y-1 text-olive font-semibold">
+                {r.needs_from_store.map((x, i) => <li key={i}>{x}</li>)}
+              </ul>
+            </>
+          )}
+        </div>
+        <div>
+          <h4 className="font-bold text-lg mb-2 border-b-2 border-ink/20 pb-1">Steps</h4>
+          <ol className="list-decimal pl-5 text-sm space-y-2">
+            {r.steps.map((x, i) => <li key={i}>{x}</li>)}
+          </ol>
+        </div>
+      </div>
+
+      <button
+        onClick={() => { if (!cooked) { onCook(); setCooked(true); } }}
+        disabled={cooked}
+        className={`mt-6 w-full font-bold py-3 rounded-xl transition ${
+          cooked
+            ? "bg-olive text-white cursor-default"
+            : "bg-white hover:bg-ink hover:text-white border-2 border-ink/80 text-ink"
+        }`}
+      >
+        {cooked ? `✓ Cooked — saved $${saved.toFixed(2)}` : `I cooked this → save $${saved.toFixed(2)}`}
+      </button>
     </article>
   );
 }

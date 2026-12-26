@@ -22,10 +22,10 @@ export async function POST(req: NextRequest) {
         model: "gpt-4o-mini",
         response_format: { type: "json_object" },
         messages: [
-          { role: "system", content: "You are MealMate, a friendly family recipe helper. Output ONLY valid JSON matching the requested schema." },
+          { role: "system", content: "You are MealMate, a creative family recipe helper. Default recipes should be CREATIVE and interesting — never boring/common like 'spaghetti and meatballs' or 'basic grilled chicken.' Think clever twists, fun flavor combos, surprising-but-approachable. Weirdbutgood mode means go even bigger. Output ONLY valid JSON matching the requested schema." },
           { role: "user", content: prompt },
         ],
-        temperature: b.weirdMode ? 1.05 : 0.7,
+        temperature: b.weirdMode ? 1.1 : 0.9,
       }),
     });
     if (!res.ok) throw new Error("OpenAI failed");
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 }
 
 function buildPrompt(b: Body): string {
-  return `Give me 3 real, make-able recipes for a family.
+  return `Give me 3 CREATIVE, make-able recipes for a family. Not boring staples — clever twists, interesting flavors, fun combos. Approachable but NOT common/plain.
 
 Family details:
 - People: ${b.people}
@@ -51,65 +51,77 @@ Family details:
 - Allergies (AVOID COMPLETELY): ${b.allergies || "none"}
 - Dislikes (avoid if possible): ${b.dislikes || "none"}
 - Already in kitchen: ${b.haveAtHome || "nothing specific"}
-- Weirdbutgood wildcard mode: ${b.weirdMode ? "YES — make the 3rd recipe creative/fun/weird-but-tasty" : "no"}
+- Weirdbutgood wildcard mode: ${b.weirdMode ? "YES — make the 3rd recipe wildly creative/weird-but-tasty" : "no — still creative, just more grounded"}
 
 Return JSON with this exact shape:
 {
   "recipes": [
     {
-      "title": "string",
-      "blurb": "one short sentence",
+      "title": "string — fun descriptive name",
+      "blurb": "one short sentence selling the dish",
       "time_min": number,
       "servings": number,
       "est_cost_usd": number,
+      "restaurant_cost_usd": number,
       "ingredients": ["string (with amount)"],
-      "steps": ["string"],
-      "needs_from_store": ["string — only items NOT already at home"]
+      "steps": ["string — clear action"],
+      "needs_from_store": ["string — only items NOT already at home"],
+      "vibe_color": "warm" | "cool" | "spicy" | "sweet"
     }
   ]
 }
 
-Scale ingredients to ${b.people} people. Respect the budget. Only use equipment listed. Never include any allergen.`;
+For restaurant_cost_usd: estimate what this dish would cost ordering out or buying pre-made for ${b.people} people at a normal restaurant/delivery. Be realistic — a pasta dish for 4 is ~$50-70 delivered, a sandwich meal for 4 is ~$40-60, etc.
+
+Scale ingredients to ${b.people} people. Respect budget. Only use listed equipment. Never include any allergen. Prefer dishes that actually use what's already in the kitchen.`;
 }
 
 function demoRecipes(b: Body) {
+  const restaurantMultiplier = 14;
   return [
     {
-      title: "One-Pan Garlic Butter Pasta",
-      blurb: "Weeknight hero — one pan, 20 min, kids actually eat it.",
-      time_min: 20, servings: b.people, est_cost_usd: 8.5,
+      title: "Crispy Honey-Soy Chicken Bowls",
+      blurb: "Sticky sweet-savory glaze over rice — takeout vibes, half the cost.",
+      time_min: 25, servings: b.people, est_cost_usd: 11.0,
+      restaurant_cost_usd: b.people * restaurantMultiplier,
       ingredients: [
-        `${b.people * 2} oz pasta`, "3 cloves garlic", "3 tbsp butter",
-        "parmesan to taste", "salt + pepper", "parsley (optional)",
+        `${b.people} chicken thighs, cubed`, "1/4 cup soy sauce", "2 tbsp honey",
+        "2 cloves garlic, minced", "1 tsp sesame oil", `${b.people} cups cooked rice`,
+        "2 green onions, sliced", "sesame seeds (optional)",
       ],
       steps: [
-        "Boil pasta until al dente, save 1 cup pasta water, drain.",
-        "In same pan, melt butter, add minced garlic, cook 30 sec.",
-        "Toss pasta back in with a splash of pasta water and parmesan.",
-        "Top with parsley. Done.",
+        "Cook rice according to package.",
+        "Sear chicken in hot oiled pan, 4 min per side until crisp.",
+        "Whisk soy, honey, garlic, sesame oil — pour over chicken, toss 1 min until glazed.",
+        "Spoon over rice, top with green onion + sesame seeds.",
       ],
-      needs_from_store: ["pasta", "parmesan", "garlic"],
+      needs_from_store: ["chicken thighs", "soy sauce", "honey", "green onions"],
+      vibe_color: "warm",
     },
     {
-      title: "Sheet Pan Chicken + Veggies",
-      blurb: "Dump it all on one pan, oven does the rest.",
-      time_min: 35, servings: b.people, est_cost_usd: 14.0,
+      title: "Smoky Black Bean Quesadillas with Lime Crema",
+      blurb: "Crispy-cheesy with a tangy lime kick — 20 minutes flat.",
+      time_min: 20, servings: b.people, est_cost_usd: 9.0,
+      restaurant_cost_usd: b.people * 11,
       ingredients: [
-        `${b.people} chicken thighs`, "1 head broccoli", "2 bell peppers",
-        "olive oil", "garlic powder", "paprika", "salt + pepper",
+        `${b.people * 2} large tortillas`, "1 can black beans, drained", "1 tsp smoked paprika",
+        "1 tsp cumin", `${b.people} cups shredded cheese`, "1/2 cup sour cream",
+        "1 lime, zested + juiced", "pinch salt",
       ],
       steps: [
-        "Preheat oven to 425°F.",
-        "Chop veggies, toss everything in oil + seasoning on sheet pan.",
-        "Roast 25-30 min until chicken reads 165°F inside.",
-        "Serve straight from the pan.",
+        "Mash black beans with paprika, cumin, salt in a bowl.",
+        "Spread beans + cheese on half each tortilla, fold over.",
+        "Toast quesadillas in dry pan 2-3 min per side until crispy + cheese melted.",
+        "Stir lime juice + zest into sour cream. Serve on the side for dipping.",
       ],
-      needs_from_store: ["chicken thighs", "broccoli", "bell peppers"],
+      needs_from_store: ["tortillas", "black beans", "shredded cheese", "sour cream", "lime"],
+      vibe_color: "spicy",
     },
     ...(b.weirdMode ? [{
       title: "🦊 Peanut Butter Honey Grilled Cheese",
       blurb: "Weirdbutgood wildcard — sounds wrong, tastes unreal.",
       time_min: 10, servings: b.people, est_cost_usd: 4.0,
+      restaurant_cost_usd: b.people * 9,
       ingredients: [
         `${b.people * 2} slices bread`, "peanut butter", "honey",
         "sharp cheddar", "butter for pan",
@@ -121,6 +133,24 @@ function demoRecipes(b: Body) {
         "Trust the process.",
       ],
       needs_from_store: ["bread", "peanut butter", "honey", "sharp cheddar"],
-    }] : []),
+      vibe_color: "sweet",
+    }] : [{
+      title: "Browned Butter Garlic Mushroom Pasta",
+      blurb: "Nutty butter + crispy mushrooms — restaurant-level with 6 ingredients.",
+      time_min: 25, servings: b.people, est_cost_usd: 10.0,
+      restaurant_cost_usd: b.people * 16,
+      ingredients: [
+        `${b.people * 3} oz pasta`, "8 oz mushrooms, sliced", "4 tbsp butter",
+        "3 cloves garlic, minced", "parmesan + salt + pepper", "parsley",
+      ],
+      steps: [
+        "Boil pasta, save 1 cup water, drain.",
+        "Melt butter in pan on medium-high until foamy and smelling nutty, 3 min.",
+        "Add mushrooms, cook undisturbed 4 min, then toss. Add garlic last 30 sec.",
+        "Toss pasta in with a splash of pasta water + parmesan. Top with parsley.",
+      ],
+      needs_from_store: ["pasta", "mushrooms", "parmesan"],
+      vibe_color: "cool",
+    }]),
   ];
 }
