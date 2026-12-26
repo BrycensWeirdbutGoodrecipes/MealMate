@@ -5,10 +5,13 @@ export default {
   theme: {
     extend: {
       colors: {
-        cream: "#FFF8EC",
+        cream: "#FFFBF2",
         tomato: "#E85D4C",
-        olive: "#5A7A3C",
-        ink: "#1F1B16",
+        olive: "#7BA955",
+        butter: "#F5C64E",
+        sky: "#8ACADE",
+        plum: "#B86BAF",
+        ink: "#2A2420",
       },
       fontFamily: {
         display: ["'Young Serif'", "Georgia", "serif"],

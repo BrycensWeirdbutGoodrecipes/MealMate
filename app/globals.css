@@ -2,8 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito:wght@400;600;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Young+Serif&family=Nunito:wght@400;600;700;800;900&display=swap');
 
-html, body { background: #FFF8EC; color: #1F1B16; }
-body { font-family: 'Nunito', system-ui, sans-serif; }
-h1, h2, h3 { font-family: 'Young Serif', Georgia, serif; }
+:root {
+  --cream: #FFFBF2;
+  --tomato: #E85D4C;
+  --olive: #7BA955;
+  --butter: #F5C64E;
+  --sky: #8ACADE;
+  --plum: #B86BAF;
+  --ink: #2A2420;
+}
+
+html, body { background: var(--cream); color: var(--ink); }
+body { font-family: 'Nunito', system-ui, sans-serif; font-weight: 500; }
+h1, h2, h3, h4 { font-family: 'Young Serif', Georgia, serif; }
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem 1rem;
+  background: white;
+  border: 3px solid transparent;
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 0 rgba(42,36,32,0.08);
+  cursor: pointer;
+  transition: transform 0.08s, border-color 0.08s;
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+  min-height: 92px;
+  gap: 0.35rem;
+}
+.tile:hover { transform: translateY(-2px); }
+.tile.active {
+  border-color: var(--olive);
+  background: #F3FAEB;
+}
+.tile .emoji { font-size: 1.75rem; line-height: 1; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  background: white;
+  border: 2px solid rgba(42,36,32,0.15);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.08s;
+}
+.pill.active {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: white;
+}
